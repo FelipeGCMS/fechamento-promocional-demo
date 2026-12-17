@@ -1,0 +1,46 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fechamento promocional · Caso demonstrativo</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f5;color:#172e35;font:16px/1.5 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:26px 22px 38px}header{background:#132f36;color:white;padding:35px 38px;border-radius:22px}small{letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#96e0cd}h1{font-size:clamp(30px,5vw,55px);line-height:1.06;letter-spacing:-.045em;margin:12px 0}header p{margin:0;color:#d6ede7;max-width:56ch}h2{letter-spacing:-.035em;margin:0 0 8px;font-size:24px}p{margin:0 0 12px}.funil,.duo{display:grid;gap:12px;margin:13px 0}.funil{grid-template-columns:repeat(3,1fr)}.duo{grid-template-columns:1fr 1fr}.card{background:white;border:1px solid #d8e3de;border-radius:15px;padding:19px}.card small{color:#376959;letter-spacing:.06em}.kpi{font-size:37px;color:#106753;line-height:1.16;display:block}.note{color:#496269;font-size:14px}ul{list-style:none;padding:0;margin:13px 0}li{display:grid;grid-template-columns:70px 1fr 28px;gap:7px;align-items:center;margin:8px 0}li span{grid-column:1/-1;font-size:13px;color:#496269;margin-top:-6px}meter{width:100%;height:19px}meter::-webkit-meter-optimum-value{background:#1b8c72}button{border:1px solid #c1d4cb;border-radius:8px;background:white;padding:8px 10px;color:#203b3d;font:inherit;font-size:14px;cursor:pointer}button[aria-pressed=true]{background:#153a38;color:white}#variacao{display:block;font-size:38px;line-height:1.25;color:#106753;margin-top:9px}footer{font-size:13px;color:#496269;margin-top:17px}@media(max-width:650px){main{padding:12px}header{padding:22px}.duo{grid-template-columns:1fr}.funil .card{padding:10px}.funil small,.funil .note{font-size:11px}.kpi{font-size:29px}}
+</style></head><body><main>
+<header><small>Portfólio · Dados fictícios</small><h1>Onde investigar depois do aceite?</h1><p>Das 40 lojas com aceite e sem positivação, 28 estão na Rede B. Esse é o primeiro recorte para investigar a execução.</p></header>
+<section class="funil" aria-label="Funil promocional"><div class="card"><small>Aptas</small><strong class="kpi" id="aptas"></strong><span class="note">Universo analisado</span></div><div class="card"><small>Aceites</small><strong class="kpi" id="aceites"></strong><span class="note">Lojas que aderiram</span></div><div class="card"><small>Positivadas</small><strong class="kpi" id="positivadas"></strong><span class="note" id="taxa"></span></div></section>
+<div class="duo"><section class="card"><h2>Onde investigar</h2><p class="note">Lojas com aceite, mas sem positivação</p><ul id="redes"></ul></section>
+<section class="card"><h2>O período muda a leitura</h2><p class="note">Mesmas 60 lojas: 10 dias antes e 20 durante a promoção.</p>
+<button id="bruto" type="button">Volume bruto</button> <button id="normal" type="button">Por loja-dia</button>
+<div aria-live="polite"><strong id="variacao"></strong><span id="unidade"></span><p class="note" id="pares"></p></div><p class="note">Variação observada; não mede o impacto causal da promoção.</p></section></div>
+<footer>Demonstração independente. Sem dados, marcas, serviços ou arquivos de empresas.</footer>
+</main><script>// Fechamento promocional — demonstração independente com dados sintéticos.
+const redes = [
+  { rede: "Rede A", aptas: 80, aceites: 60, positivadas: 48 },
+  { rede: "Rede B", aptas: 120, aceites: 70, positivadas: 42 },
+  { rede: "Rede C", aptas: 20, aceites: 0, positivadas: 0 },
+];
+const entrada = { pre: { unidades: 600, lojasDias: 600 }, promo: { unidades: 900, lojasDias: 1200 } };
+function resumir(linhas, { pre, promo }) {
+  const seguras = linhas.map(({ rede, aptas, aceites, positivadas }) => {
+    if (![aptas, aceites, positivadas].every(n => Number.isSafeInteger(n) && n >= 0) ||
+        aceites > aptas || positivadas > aceites) throw new Error("Reconciliar o funil: " + rede);
+    return { rede, aceitaramSemPositivar: aceites - positivadas,
+      taxaPositivacao: aceites > 0 ? positivadas / aceites : null };
+  });
+  const soma = k => linhas.reduce((a, r) => a + r[k], 0);
+  const total = Object.fromEntries(["aptas", "aceites", "positivadas"].map(k => [k, soma(k)]));
+  const taxa = total.aceites > 0 ? total.positivadas / total.aceites : null;
+  const media = d => d.lojasDias > 0 ? d.unidades / d.lojasDias : null;
+  const anterior = media(pre), atual = media(promo);
+  return { total, taxa, redes: seguras.sort((a, b) => b.aceitaramSemPositivar - a.aceitaramSemPositivar),
+    variacaoBruta: pre.unidades > 0 ? promo.unidades / pre.unidades - 1 : null,
+    variacaoPorLojaDia: anterior > 0 && atual !== null ? atual / anterior - 1 : null };
+}
+
+const s=resumir(redes,entrada),fmt=new Intl.NumberFormat('pt-BR'),pct=new Intl.NumberFormat('pt-BR',{style:'percent',maximumFractionDigits:1});
+const q=id=>document.getElementById(id);
+for(const [i,k] of ['aptas','aceites','positivadas'].entries()) q(k).textContent=fmt.format(s.total[k]);
+q('taxa').textContent=pct.format(s.taxa)+' dos aceites positivaram';
+q('redes').innerHTML=s.redes.map(x=>'<li><b>'+x.rede+'</b><meter min="0" max="40" value="'+x.aceitaramSemPositivar+'"></meter><strong>'+x.aceitaramSemPositivar+'</strong><span>'+(x.taxaPositivacao===null?'Sem aceites':pct.format(x.taxaPositivacao)+' de positivação')+'</span></li>').join('');
+function metric(normal){const value=normal?s.variacaoPorLojaDia:s.variacaoBruta;
+q('variacao').textContent=(value>=0?'+':'−')+pct.format(Math.abs(value));
+q('unidade').textContent=normal?'unidades por loja-dia':'unidades no período';
+q('pares').textContent=normal?'1,00 → 0,75 unidade por loja-dia':'600 → 900 unidades no período';
+q('normal').setAttribute('aria-pressed',String(normal));q('bruto').setAttribute('aria-pressed',String(!normal));}
+q('normal').onclick=()=>metric(true);q('bruto').onclick=()=>metric(false);metric(true);
+</script></body></html>
