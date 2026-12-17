@@ -1,0 +1,23 @@
+name: Testes dos exemplos
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Obter os arquivos do repositório
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Executar testes com dados fictícios
+        run: node --test teste.mjs
